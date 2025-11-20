@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Sparkles, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -39,30 +39,30 @@ export const AISearchBar = ({
     setPrompt(initialPrompt || '');
   }, [initialPrompt]);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!prompt.trim() || isAnalyzing) return;
+  const performSearch = async (searchPrompt: string) => {
+    if (!searchPrompt.trim() || isAnalyzing) return;
 
-    console.log('Starting AI search with prompt:', prompt);
     setIsSearching(true);
-    
+
     try {
-      const result = await analyzePrompt(prompt);
+      const result = await analyzePrompt(searchPrompt);
       if (result) {
-        console.log('✅ AI search successful:', result);
-        
         // Show smart feedback based on search results
         let feedbackMessage = result.explanation;
-        if (result.totalFound === 0) {
-          feedbackMessage = `No events found for "${prompt}". Try adjusting your search or check back later!`;
-        } else if (result.totalFound > 0 && result.totalFound <= 3) {
-          feedbackMessage = `Found ${result.totalFound} perfect match${result.totalFound > 1 ? 'es' : ''} for "${prompt}"`;
-        } else if (result.totalFound > 20) {
-          feedbackMessage = `Found ${result.totalFound} events! Showing the most relevant ones first.`;
+        const totalFound = result.totalFound ?? result.events?.length ?? 0;
+        const tier1Count = result.events?.filter((e: any) => e._tier === 1).length ?? 0;
+        const allResultsAreTier1 = totalFound > 0 && tier1Count === totalFound;
+
+        if (totalFound === 0) {
+          feedbackMessage = `No events found for "${searchPrompt}". Try adjusting your search or check back later!`;
+        } else if (allResultsAreTier1 && totalFound <= 3) {
+          feedbackMessage = `Found ${totalFound} perfect match${totalFound > 1 ? 'es' : ''} for "${searchPrompt}"`;
+        } else if (totalFound > 20) {
+          feedbackMessage = `Found ${totalFound} events! Showing the most relevant ones first.`;
         }
-        
+
         setLastExplanation(feedbackMessage);
-        
+
         onAISearch({
           categories: result.categories,
           priceRange: [result.price_range.min, result.price_range.max],
@@ -70,7 +70,7 @@ export const AISearchBar = ({
           mood: result.mood,
           explanation: result.explanation,
           searchKeywords: result.keywords.join(' '),
-          prompt: prompt,
+          prompt: searchPrompt,
           location: result.location,
           events: result.events,
           totalFound: result.totalFound
@@ -83,6 +83,11 @@ export const AISearchBar = ({
       console.error('AI search error:', error);
       setIsSearching(false);
     }
+  };
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await performSearch(prompt);
   };
 
   const handleClear = () => {
@@ -189,7 +194,10 @@ export const AISearchBar = ({
                 <Badge
                   variant="outline"
                   className="cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors px-3 py-2 text-xs justify-center text-center w-full"
-                  onClick={() => setPrompt(example)}
+                  onClick={() => {
+                    setPrompt(example);
+                    performSearch(example);
+                  }}
                 >
                   {example}
                 </Badge>

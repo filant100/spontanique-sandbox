@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { AISearchBar } from '@/components/search/AISearchBar';
 import { EventsList } from '@/components/events/EventsList';
 import { CategoryFilter } from '@/components/CategoryFilter';
@@ -44,8 +44,6 @@ const Events = () => {
     events?: EventWithTickets[];
     totalFound?: number;
   }) => {
-    console.log('AI Search filters received:', filters);
-    
     // If clearing search
     if (filters.timePreference === 'clear') {
       setIsAiSearchActive(false);
