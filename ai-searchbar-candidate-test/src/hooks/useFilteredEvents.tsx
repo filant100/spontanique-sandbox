@@ -4,15 +4,26 @@ import { EventWithTickets } from '@/types/event';
 export const useFilteredEvents = (
   events: EventWithTickets[],
   category: string,
+  searchLocation: string,
   priceRange: [number, number],
-  dateFilter: string
+  dateFilter: string,
+  showOnlyPartnerEvents: boolean
 ) => {
   const filteredEvents = useMemo(() => {
     let filtered = [...events];
 
     // Filter by category
-    if (category && category !== 'all') {
+    if (category && category !== 'All') {
       filtered = filtered.filter(event => event.category === category);
+    }
+
+    // Filter by location
+    if (searchLocation) {
+      const lowerLocation = searchLocation.toLowerCase();
+      filtered = filtered.filter(event => 
+        event.city.toLowerCase().includes(lowerLocation) || 
+        event.venue.toLowerCase().includes(lowerLocation)
+      );
     }
 
     // Filter by price
@@ -46,8 +57,13 @@ export const useFilteredEvents = (
       });
     }
 
-    return filtered;
-  }, [events, category, priceRange, dateFilter]);
+    // Filter by partner events
+    if (showOnlyPartnerEvents) {
+      filtered = filtered.filter(event => event.source_type === 'external');
+    }
 
-  return { filteredEvents };
+    return filtered;
+  }, [events, category, searchLocation, priceRange, dateFilter, showOnlyPartnerEvents]);
+
+  return filteredEvents;
 };

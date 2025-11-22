@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { AISearchResult } from '@/types/event';
 import { searchEvents } from '@/lib/searchEngine';
 import { mockEvents } from '@/lib/mockData';
+import { analyzeMockPrompt } from '@/lib/mockAI'; // Import mock AI
 import { toast } from 'sonner';
 
 // Configuration - Update these values for your Supabase project
-const SUPABASE_URL = 'YOUR_SUPABASE_URL'; // e.g., 'https://xxxxx.supabase.co'
+// NOTE: Using Mock AI for local development to avoid API key requirements
+const USE_MOCK_AI = true;
+const SUPABASE_URL = 'YOUR_SUPABASE_URL'; 
 const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
 
 export const useAISearch = () => {
@@ -18,6 +21,15 @@ export const useAISearch = () => {
     try {
       console.log('🧠 Analyzing prompt:', prompt);
       
+      if (USE_MOCK_AI) {
+        console.log('🤖 Using Mock AI analyzer');
+        const result = await analyzeMockPrompt(prompt);
+        toast.success('🧠 Smart AI Search', {
+          description: result.explanation,
+        });
+        return result;
+      }
+
       // Call the edge function to analyze the prompt with OpenAI
       const response = await fetch(`${SUPABASE_URL}/functions/v1/ai-search`, {
         method: 'POST',

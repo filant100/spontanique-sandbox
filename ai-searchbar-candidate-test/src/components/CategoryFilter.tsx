@@ -1,4 +1,3 @@
-import React from "react";
 import { CategorySelect } from "./filters/CategorySelect";
 import { PriceFilter } from "./filters/PriceFilter";
 import { DateFilter } from "./filters/DateFilter";
@@ -90,7 +89,7 @@ export const CategoryFilter = ({
         </Label>
       </div>
       
-      <ResetFilters hasActiveFilters={hasActiveFilters} onReset={handleReset} />
+      <ResetFilters hasActiveFilters={!!hasActiveFilters} onReset={handleReset} />
     </div>
   );
 };

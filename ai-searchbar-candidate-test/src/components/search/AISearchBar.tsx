@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAISearch } from '@/hooks/useAISearch';
 import { motion, AnimatePresence } from 'framer-motion';
+import { SmartFilters } from './SmartFilters';
 
 interface AISearchBarProps {
   onAISearch: (filters: {
@@ -24,15 +25,16 @@ interface AISearchBarProps {
   showClearButton?: boolean;
 }
 
-export const AISearchBar = ({ 
-  onAISearch, 
-  placeholder = "Try: 'jazz music tonight' or 'cheap yoga classes'...", 
-  initialPrompt, 
-  showClearButton = true 
+export const AISearchBar = ({
+  onAISearch,
+  placeholder = "Try: 'jazz music tonight' or 'cheap yoga classes'...",
+  initialPrompt,
+  showClearButton = true
 }: AISearchBarProps) => {
   const [prompt, setPrompt] = useState(initialPrompt || '');
   const [lastExplanation, setLastExplanation] = useState('');
   const [isSearching, setIsSearching] = useState(false);
+  const [lastResults, setLastResults] = useState<any[]>([]); // Store results for smart filters
   const { analyzePrompt, isAnalyzing } = useAISearch();
 
   useEffect(() => {
@@ -45,24 +47,26 @@ export const AISearchBar = ({
 
     console.log('Starting AI search with prompt:', prompt);
     setIsSearching(true);
-    
+
     try {
       const result = await analyzePrompt(prompt);
       if (result) {
+        const count = result.totalFound || 0;
         console.log('✅ AI search successful:', result);
-        
+
         // Show smart feedback based on search results
         let feedbackMessage = result.explanation;
-        if (result.totalFound === 0) {
+        if (count === 0) {
           feedbackMessage = `No events found for "${prompt}". Try adjusting your search or check back later!`;
-        } else if (result.totalFound > 0 && result.totalFound <= 3) {
-          feedbackMessage = `Found ${result.totalFound} perfect match${result.totalFound > 1 ? 'es' : ''} for "${prompt}"`;
-        } else if (result.totalFound > 20) {
-          feedbackMessage = `Found ${result.totalFound} events! Showing the most relevant ones first.`;
+        } else if (count > 0 && count <= 3) {
+          feedbackMessage = `Found ${count} perfect match${count > 1 ? 'es' : ''} for "${prompt}"`;
+        } else if (count > 20) {
+          feedbackMessage = `Found ${count} events! Showing the most relevant ones first.`;
         }
-        
+
         setLastExplanation(feedbackMessage);
-        
+        setLastResults(result.events || []); // Save for smart filters
+
         onAISearch({
           categories: result.categories,
           priceRange: [result.price_range.min, result.price_range.max],
@@ -88,6 +92,7 @@ export const AISearchBar = ({
   const handleClear = () => {
     setPrompt('');
     setLastExplanation('');
+    setLastResults([]);
     setIsSearching(false);
     onAISearch({
       categories: [],
@@ -99,6 +104,21 @@ export const AISearchBar = ({
       prompt: "",
       location: "",
     });
+  };
+
+  const handleSmartFilter = (type: string, value: any) => {
+    console.log('Applying smart filter:', type, value);
+    // In a real app, this would update the search params.
+    // For this demo, we'll append to the prompt to trigger a refined search
+    let newPrompt = prompt;
+    if (type === 'time' && value === 'tonight') newPrompt += ' tonight';
+    if (type === 'price' && value === 'cheap') newPrompt += ' cheap';
+    if (type === 'price' && value === 'free') newPrompt += ' free';
+    if (type === 'category') newPrompt += ` ${value}`;
+
+    setPrompt(newPrompt);
+    // Trigger search immediately (optional, or let user click search)
+    // handleSearch({ preventDefault: () => {} } as any); 
   };
 
   const examplePrompts = [
@@ -130,8 +150,8 @@ export const AISearchBar = ({
             />
           </div>
           <div className="flex gap-2">
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               disabled={!prompt.trim() || isLoading}
               className="h-10 sm:h-12 px-4 sm:px-6 bg-primary hover:bg-primary/90 text-sm sm:text-base flex-1 sm:flex-none min-w-[100px]"
             >
@@ -149,7 +169,7 @@ export const AISearchBar = ({
               )}
             </Button>
             {(prompt || lastExplanation) && !isLoading && showClearButton && (
-              <Button 
+              <Button
                 type="button"
                 variant="outline"
                 onClick={handleClear}
@@ -168,10 +188,18 @@ export const AISearchBar = ({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="flex items-center gap-2 text-sm bg-primary/10 backdrop-blur-sm p-3 rounded-lg border border-primary/20"
+            className="flex flex-col gap-2"
           >
-            <Sparkles className="w-4 h-4 text-primary flex-shrink-0" />
-            <span className="text-gray-700">{lastExplanation}</span>
+            <div className="flex items-center gap-2 text-sm bg-primary/10 backdrop-blur-sm p-3 rounded-lg border border-primary/20">
+              <Sparkles className="w-4 h-4 text-primary flex-shrink-0" />
+              <span className="text-gray-700">{lastExplanation}</span>
+            </div>
+
+            {/* Option B: Smart Filters */}
+            <SmartFilters
+              events={lastResults}
+              onApplyFilter={handleSmartFilter}
+            />
           </motion.div>
         )}
       </AnimatePresence>

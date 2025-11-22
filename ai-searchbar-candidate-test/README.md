@@ -517,4 +517,4 @@ If anything is unclear about the requirements or codebase, document your assumpt
 
 ---
 
-**Good luck! We're excited to see your solution. 🚀**
+**Good luck! We're excited to see your solution. 🚀** 

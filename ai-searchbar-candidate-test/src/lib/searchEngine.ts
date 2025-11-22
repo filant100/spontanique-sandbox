@@ -1,23 +1,25 @@
+
 import { EventWithTickets } from '@/types/event';
 
 // Synonym map for keyword expansion - matches production
+// Updated to include comprehensive gaming/quiz synonyms as requested in Option A
 export const SYNONYM_MAP: Record<string, string[]> = {
-  'music': ['concert', 'live', 'band', 'performance', 'show', 'gig', 'festival', 'acoustic', 'jazz', 'rock', 'classical', 'electronic', 'dj', 'singer', 'musician', 'orchestra'],
+  'music': ['concert', 'concerts', 'live', 'band', 'bands', 'performance', 'show', 'shows', 'gig', 'gigs', 'festival', 'acoustic', 'jazz', 'rock', 'classical', 'electronic', 'dj', 'singer', 'musician', 'orchestra'],
   'yoga': ['pilates', 'meditation', 'mindfulness', 'wellness', 'stretching', 'zen', 'breathwork'],
-  'games': ['gaming', 'quiz', 'trivia', 'board', 'cards', 'tournament', 'competition', 'play', 'e-sports', 'video games'],
-  'food': ['dining', 'restaurant', 'cuisine', 'meal', 'tasting', 'cooking', 'culinary', 'brunch', 'dinner', 'lunch', 'wine', 'beer', 'drinks'],
+  'games': ['gaming', 'quiz', 'quizzes', 'trivia', 'board', 'cards', 'tournament', 'competition', 'play', 'e-sports', 'video games', 'poker', 'chess', 'board games', 'card games', 'pub quiz', 'trivia night', 'game night', 'gaming night', 'puzzle', 'strategy game', 'tabletop'],
+  'food': ['dining', 'restaurant', 'cuisine', 'meal', 'tasting', 'cooking', 'culinary', 'brunch', 'dinner', 'lunch', 'wine', 'beer', 'drinks', 'cocktail'],
   'fitness': ['workout', 'gym', 'exercise', 'training', 'crossfit', 'bootcamp', 'sports', 'running', 'cycling'],
-  'art': ['exhibition', 'gallery', 'museum', 'painting', 'sculpture', 'photography', 'creative', 'craft'],
-  'theater': ['theatre', 'play', 'drama', 'performance', 'stage', 'acting', 'show'],
-  'dance': ['dancing', 'ballet', 'salsa', 'tango', 'hip-hop', 'contemporary'],
-  'comedy': ['standup', 'humor', 'funny', 'comedian', 'laugh', 'improv'],
-  'party': ['nightlife', 'club', 'bar', 'dancing', 'celebration', 'social'],
-  'culture': ['cultural', 'art', 'museum', 'exhibition', 'theater', 'opera', 'ballet'],
-  'workshop': ['class', 'course', 'lesson', 'training', 'seminar', 'tutorial'],
-  'networking': ['meetup', 'social', 'connect', 'business', 'professional'],
-  'outdoor': ['nature', 'park', 'beach', 'hiking', 'outside', 'fresh air'],
+  'art': ['exhibition', 'gallery', 'museum', 'painting', 'sculpture', 'photography', 'creative', 'craft', 'arts'],
+  'theater': ['theatre', 'play', 'drama', 'performance', 'stage', 'acting', 'show', 'musical'],
+  'dance': ['dancing', 'ballet', 'salsa', 'tango', 'hip-hop', 'contemporary', 'breakdance'],
+  'comedy': ['standup', 'stand-up', 'humor', 'funny', 'comedian', 'laugh', 'improv'],
+  'party': ['nightlife', 'club', 'bar', 'dancing', 'celebration', 'social', 'disco'],
+  'culture': ['cultural', 'art', 'museum', 'exhibition', 'theater', 'opera', 'ballet', 'history', 'tour'],
+  'workshop': ['class', 'classes', 'course', 'courses', 'lesson', 'lessons', 'training', 'seminar', 'tutorial'],
+  'networking': ['meetup', 'social', 'connect', 'business', 'professional', 'entrepreneur'],
+  'outdoor': ['nature', 'park', 'beach', 'hiking', 'outside', 'fresh air', 'sailing', 'boat'],
   'kids': ['children', 'family', 'youth', 'young'],
-  'sport': ['sports', 'athletic', 'game', 'match', 'competition'],
+  'sport': ['sports', 'athletic', 'game', 'match', 'competition', 'football', 'soccer', 'handball'],
   'cheap': ['affordable', 'budget', 'inexpensive', 'low-cost', 'free'],
   'expensive': ['premium', 'luxury', 'high-end', 'exclusive'],
   'tonight': ['today', 'this evening', 'now'],
@@ -68,9 +70,13 @@ function calculateVenueScore(event: EventWithTickets, query: string): number {
   const lowerVenue = event.venue.toLowerCase();
   
   // Check for exact venue entity match
-  for (const [key, entity] of Object.entries(VENUE_ENTITIES)) {
-    if (entity.aliases.some(alias => lowerQuery.includes(alias) || lowerVenue.includes(alias))) {
-      return entity.weight;
+  for (const entity of Object.values(VENUE_ENTITIES)) {
+    if (entity.aliases.some(alias => lowerQuery.includes(alias))) {
+      // Check if event venue matches this entity
+      // FIX: Ensure canonical match is actually part of the venue name, preventing false positives
+      if (lowerVenue.includes(entity.canonical.toLowerCase())) {
+        return entity.weight;
+      }
     }
   }
   
@@ -99,6 +105,7 @@ export function calculateRelevanceScore(
   const lowerTitle = event.title.toLowerCase();
   const lowerDescription = event.description.toLowerCase();
   const lowerCategory = event.category.toLowerCase();
+  const lowerQuery = query.toLowerCase();
   
   // Title matches (highest weight)
   originalKeywords.forEach(keyword => {
@@ -108,6 +115,12 @@ export function calculateRelevanceScore(
       directMatches++;
     }
   });
+
+  // Phrase matching boost (e.g., "quiz night" matches title "Pub Quiz & Trivia Night")
+  if (lowerTitle.includes(lowerQuery)) {
+      score += 30; // Bonus for full phrase match in title
+      directMatches++;
+  }
   
   // Expanded keyword title matches
   expandedKeywords.forEach(keyword => {
